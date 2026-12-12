@@ -89,7 +89,7 @@ def compute(req:ComputeRequest):
 def matrix_multiply(req:MatrixMultiplyRequest):
     if engine is None: raise HTTPException(status_code=503,detail="Motor nativo no disponible. Compila el motor con scripts/build.sh.")
     rows,inner,cols=len(req.a),len(req.a[0]),len(req.b[0])
-    if not inner or not cols or any(len(row)!=inner for row in req.a) or any(len(row)!=cols for row in req.b): raise HTTPException(status_code=400,detail="Las matrices deben ser rectangulares y no estar vacías.")
+    if not inner or not cols or inner>256 or cols>256 or any(len(row)!=inner for row in req.a) or any(len(row)!=cols for row in req.b): raise HTTPException(status_code=400,detail="Las matrices deben ser rectangulares, no estar vacías y tener dimensiones máximas de 256.")
     if len(req.b)!=inner: raise HTTPException(status_code=400,detail="Dimensiones incompatibles: columnas de A deben coincidir con filas de B.")
     if rows*inner*cols>2_000_000: raise HTTPException(status_code=400,detail="La operación supera el límite de 2 millones de multiplicaciones.")
     started=time.perf_counter()
