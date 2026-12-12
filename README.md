@@ -1,49 +1,41 @@
-# GPU_On v0.1
+# GPU_On v0.2.0
 
-Motor de computación por software accesible mediante HTTP. No requiere GPU física: las operaciones iniciales se ejecutan en CPU mediante una biblioteca C++.
+Motor de computación por software accesible mediante HTTP. No requiere GPU física: todas las operaciones se ejecutan en CPU mediante una biblioteca C++.
+
+## Novedades
+- Multiplicación de matrices en C++.
+- Lectura y escritura de bloques en memoria respaldada por archivo.
+- API con autenticación Bearer.
+- Transferencias limitadas a 1 MiB por petición.
+- Ciclo de vida FastAPI mediante lifespan.
 
 ## Alcance real
-- Suma de vectores, escalado y producto escalar en C++.
-- API FastAPI con autenticación Bearer.
-- Reserva lógica mediante archivo disperso, hasta 4096 MiB por instancia.
-- Cliente CLI, pruebas, GitHub Actions y Docker para Ubuntu 24.04.
+Suma de vectores, escalado, producto escalar y multiplicación de matrices en C++ sobre CPU. La reserva lógica de hasta 4096 MiB usa un archivo disperso: los bloques escritos se guardan en ese archivo, pero esto no es VRAM ni RAM física. No proporciona aceleración GPU ni alojamiento cloud persistente.
 
-La reserva de 4096 MiB no equivale a RAM física ni garantiza bloques físicos en disco. `truncate()` crea una reserva lógica; esta versión todavía no implementa lectura/escritura de VRAM ni aceleración GPU. GitHub Actions compila y prueba el proyecto, pero no es un servidor persistente para la API.
+## API
+- GET /api/v1/health (público).
+- GET /api/v1/info y GET /api/v1/memory (Bearer).
+- POST /api/v1/memory/allocate y POST /api/v1/memory/free.
+- POST /api/v1/memory/write: offset_bytes y data_base64.
+- POST /api/v1/memory/read: offset_bytes y length_bytes; devuelve data_base64.
+- POST /api/v1/compute: vector_add, vector_scale y dot.
+- POST /api/v1/compute/matmul: matrices a y b.
+Las matrices tienen un máximo de 256 filas por entrada y 2 millones de multiplicaciones por petición.
 
-## Ubuntu 24.04
-```bash
-sudo apt update && sudo apt install -y git build-essential cmake python3 python3-venv python3-pip
-chmod +x scripts/*.sh client/gpu_on.py
-./scripts/build.sh
-./scripts/start.sh
-```
-`start.sh` crea un token si no se ha configurado `GPU_ON_API_TOKEN` y lo muestra en terminal. La API escucha por defecto en `127.0.0.1:8000`; abre `/docs` localmente.
-
-## Cliente
-```bash
-export GPU_ON_API_TOKEN='TOKEN_MOSTRADO_POR_START'
-export GPU_ON_URL='http://127.0.0.1:8000'
-python3 client/gpu_on.py info
-python3 client/gpu_on.py memory
-python3 client/gpu_on.py add 1 2 3 --b 10 20 30
-python3 client/gpu_on.py scale 2 4 6 --factor 3
-python3 client/gpu_on.py dot 1 2 3 --b 4 5 6
-python3 client/gpu_on.py alloc 64
-python3 client/gpu_on.py free --mib 64
-```
+## Ubuntu
+    sudo apt update && sudo apt install -y git build-essential cmake python3 python3-venv python3-pip
+    chmod +x scripts/*.sh client/gpu_on.py
+    ./scripts/build.sh
+    ./scripts/start.sh
 
 ## Pruebas
-```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-./scripts/build.sh
-PYTHONPATH=. pytest -q
-```
+    python3 -m venv .venv && source .venv/bin/activate
+    pip install -r requirements.txt
+    ./scripts/build.sh
+    PYTHONPATH=. pytest -q
 
 ## Docker
-```bash
-docker build -t gpu-on:v0.1 .
-docker run --rm -p 8000:8000 -e GPU_ON_API_TOKEN='CAMBIA_ESTE_TOKEN' -v gpu-on-data:/var/lib/gpu-on gpu-on:v0.1
-```
+    docker build -t gpu-on:v0.2 .
+    docker run --rm -p 8000:8000 -e GPU_ON_API_TOKEN='CAMBIA_ESTE_TOKEN' -v gpu-on-data:/var/lib/gpu-on gpu-on:v0.2
 
-Para despliegue público, usa HTTPS, autenticación y límites de recursos. No expongas Uvicorn directamente a Internet.
+Para despliegues accesibles desde Internet, usa HTTPS, autenticación, límites de recursos y un proxy inverso. No expongas Uvicorn directamente.
