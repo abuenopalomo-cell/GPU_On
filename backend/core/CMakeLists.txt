@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.16)
+project(gpu_on_engine LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+add_library(gpu_on_engine SHARED engine.cpp)
+set_target_properties(gpu_on_engine PROPERTIES OUTPUT_NAME "gpu_on_engine")
