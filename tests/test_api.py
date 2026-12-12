@@ -23,3 +23,15 @@ def test_memory_api_read_write(monkeypatch,tmp_path):
         response=client.post("/api/v1/memory/read",headers=auth(),json={"offset_bytes":4,"length_bytes":4})
         assert response.status_code==200 and base64.b64decode(response.json()["data_base64"])==b"test"
     finally: main.memory=old
+
+def test_matrix_multiply_api(monkeypatch):
+    class FakeEngine:
+        def matrix_multiply(self,a,b):
+            return [[19.0,22.0],[43.0,50.0]]
+    monkeypatch.setattr(main,"API_TOKEN","test-secret")
+    monkeypatch.setattr(main,"ALLOW_OPEN",False)
+    monkeypatch.setattr(main,"engine",FakeEngine())
+    client=TestClient(main.app)
+    response=client.post("/api/v1/compute/matmul",headers=auth(),json={"a":[[1,2],[3,4]],"b":[[5,6],[7,8]]})
+    assert response.status_code==200
+    assert response.json()["result"]==[[19.0,22.0],[43.0,50.0]]
