@@ -21,6 +21,8 @@ jobs:
           python -m venv .venv
           . .venv/bin/activate
           pip install -r requirements.txt
+      - name: Validate Kaggle benchmark script syntax
+        run: python -m py_compile kaggle/gpu_benchmark.py
       - name: Run tests
         run: |
           . .venv/bin/activate

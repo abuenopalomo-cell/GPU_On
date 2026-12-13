@@ -9,7 +9,7 @@ from backend.memory import VirtualMemory
 from backend.schemas import AllocateRequest,FreeRequest,ComputeRequest,MemoryWriteRequest,MemoryReadRequest,MatrixMultiplyRequest
 from backend.core.native import NativeEngine
 
-APP_VERSION="0.2.0"
+APP_VERSION="0.3.0"
 MAX_MIB=int(os.getenv("GPU_ON_MEMORY_MIB","4096"))
 DATA_DIR=Path(os.getenv("GPU_ON_DATA_DIR","./data"))
 MEMORY_FILE=os.getenv("GPU_ON_MEMORY_FILE",str(DATA_DIR/"virtual_memory.bin"))
@@ -26,7 +26,7 @@ async def lifespan(app:FastAPI):
     yield
     engine=None
 
-app=FastAPI(title="GPU_On API",version=APP_VERSION,description="Motor de cálculo por CPU con memoria lógica respaldada por archivos.",lifespan=lifespan)
+app=FastAPI(title="GPU_On API",version=APP_VERSION,description="Motor híbrido experimental: CPU local y benchmarks GPU por lotes en Kaggle vía GitHub Actions.",lifespan=lifespan)
 app.add_middleware(CORSMiddleware,allow_origins=os.getenv("GPU_ON_CORS_ORIGINS","http://localhost").split(","),allow_credentials=False,allow_methods=["GET","POST"],allow_headers=["Authorization","Content-Type"])
 
 def require_auth(authorization:str|None=Header(default=None)):
@@ -39,7 +39,7 @@ def require_auth(authorization:str|None=Header(default=None)):
 def health(): return {"status":"ok","version":APP_VERSION,"timestamp":time.time()}
 
 @app.get("/api/v1/info",dependencies=[Depends(require_auth)])
-def info(): return {"name":"GPU_On","version":APP_VERSION,"backend":"CPU software engine","physical_gpu_required":False,"native_engine_loaded":engine is not None,"platform":platform.platform(),"memory":memory.info(),"memory_io_max_bytes":1024*1024}
+def info(): return {"name":"GPU_On","version":APP_VERSION,"backend":"CPU software engine","physical_gpu_required":False,"gpu_execution":{"provider":"Kaggle","mode":"GitHub Actions batch benchmark","synchronous_api":False},"native_engine_loaded":engine is not None,"platform":platform.platform(),"memory":memory.info(),"memory_io_max_bytes":1024*1024}
 
 @app.get("/api/v1/memory",dependencies=[Depends(require_auth)])
 def memory_info(): return memory.info()
