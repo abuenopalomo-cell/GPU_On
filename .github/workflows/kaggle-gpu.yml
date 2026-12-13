@@ -1,0 +1,64 @@
+name: GPU_On Kaggle GPU benchmark
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kaggle-gpu-benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check Kaggle credentials
+        id: credentials
+        shell: bash
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_USERNAME: ${{ vars.KAGGLE_USERNAME }}
+        run: |
+          if [[ -n "$KAGGLE_API_TOKEN" && -n "$KAGGLE_USERNAME" ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::error::Configure KAGGLE_API_TOKEN (secret) and KAGGLE_USERNAME (repository variable) before running this workflow."
+            exit 1
+          fi
+
+      - name: Execute benchmark on Kaggle GPU
+        uses: Frederisk/kaggle-action@v2
+        with:
+          api_token: ${{ secrets.KAGGLE_API_TOKEN }}
+          username: ${{ vars.KAGGLE_USERNAME }}
+          title: GPU On Matrix Benchmark
+          id: gpu-on-matrix-benchmark
+          code_file: kaggle/gpu_benchmark.py
+          language: python
+          kernel_type: script
+          is_private: true
+          enable_gpu: enable
+          enable_tpu: disable
+          enable_internet: enable
+          timeout_seconds: "3600"
+          fetch_time_seconds: "10"
+
+      - name: Download benchmark results
+        shell: bash
+        env:
+          KAGGLE_USERNAME: ${{ vars.KAGGLE_USERNAME }}
+        run: |
+          mkdir -p artifacts/kaggle
+          kaggle kernels output "$KAGGLE_USERNAME/gpu-on-matrix-benchmark" -p artifacts/kaggle
+          test -s artifacts/kaggle/benchmark-results.json
+          python -m json.tool artifacts/kaggle/benchmark-results.json
+
+      - name: Upload benchmark results
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpu-on-kaggle-benchmark
+          path: artifacts/kaggle/benchmark-results.json
+          if-no-files-found: error
+          retention-days: 14
