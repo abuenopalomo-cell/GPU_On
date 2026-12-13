@@ -4,7 +4,7 @@ def auth(): return {"Authorization":"Bearer test-secret"}
 def test_health():
     client=TestClient(main.app); response=client.get("/api/v1/health")
     assert response.status_code==200 and response.json()["status"]=="ok"
-    assert response.json()["version"]=="0.2.0"
+    assert response.json()["version"]=="0.3.0"
 def test_auth_required(monkeypatch):
     monkeypatch.setattr(main,"API_TOKEN","test-secret"); monkeypatch.setattr(main,"ALLOW_OPEN",False)
     client=TestClient(main.app)
